@@ -55,6 +55,32 @@ class ConflictError(AppException):
         )
 
 
+class AuthenticationError(AppException):
+    def __init__(self, message: str = "Authentication failed", code: str = "UNAUTHENTICATED", details: Any = None):
+        super().__init__(
+            message=message,
+            code=code,
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            details=details,
+        )
+
+
+class ForbiddenError(AppException):
+    def __init__(self, message: str = "Permission denied", code: str = "FORBIDDEN", details: Any = None):
+        super().__init__(
+            message=message,
+            code=code,
+            status_code=status.HTTP_403_FORBIDDEN,
+            details=details,
+        )
+        super().__init__(
+            message=message,
+            code=code,
+            status_code=status.HTTP_409_CONFLICT,
+            details=details,
+        )
+
+
 class ServiceUnavailableError(AppException):
     def __init__(
         self,

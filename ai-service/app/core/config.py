@@ -27,6 +27,22 @@ class Settings(BaseSettings):
     DATABASE_URL: str | None = Field(default=None)
     TEST_DATABASE_URL: str | None = Field(default=None)
 
+    # ── Authentication & Security ──────────────────────────────────────
+    GOOGLE_CLIENT_ID: str | None = Field(default=None, description="Google OAuth Client ID")
+    GOOGLE_CLIENT_SECRET: str | None = Field(default=None, description="Google OAuth Client Secret")
+    GOOGLE_REDIRECT_URI: str = Field(
+        default="http://localhost:8000/api/v1/auth/google/callback",
+        description="OAuth callback URL",
+    )
+    SESSION_SECRET: str = Field(
+        default="researchos-insecure-dev-session-secret-change-in-prod-32bytes",
+        description="Key used for cryptographic signing of session cookies",
+    )
+    SESSION_COOKIE_NAME: str = Field(default="researchos_session")
+    SESSION_MAX_AGE_SECONDS: int = Field(default=60 * 60 * 24 * 7)  # 7 days
+    FRONTEND_URL: str = Field(default="http://localhost:5173")
+    BACKEND_URL: str = Field(default="http://localhost:8000")
+
     # Document processing constraints
     MAX_PDF_SIZE_BYTES: int = Field(
         default=25 * 1024 * 1024,  # 25MB
