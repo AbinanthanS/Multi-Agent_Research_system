@@ -5,7 +5,10 @@ from fastapi import FastAPI, status
 
 import app.core.network  # noqa: F401 - ensure IPv4 precedence on Windows
 from app.api.auth import router as auth_router
+from app.api.evidence import router as evidence_router
 from app.api.papers import router as papers_router
+from app.api.projects import router as projects_router
+from app.api.reports import router as reports_router
 from app.api.research import router as research_router
 from app.core.config import get_settings
 from app.core.database import (
@@ -57,7 +60,10 @@ register_exception_handlers(app)
 
 # Mount API routes
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(projects_router)
 app.include_router(papers_router)
+app.include_router(evidence_router)
+app.include_router(reports_router)
 app.include_router(research_router)
 
 
