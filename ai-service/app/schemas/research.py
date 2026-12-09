@@ -23,6 +23,12 @@ class ResearchExecuteRequest(BaseModel):
     papers: list[PaperInput] = Field(
         default_factory=list, description="Candidate papers to extract and synthesize"
     )
+    filters: dict[str, Any] = Field(default_factory=dict)
+    max_iterations: int = Field(default=2, ge=1, le=5)
+    max_papers: int = Field(default=15, ge=1, le=100)
+    max_documents: int = Field(default=5, ge=1, le=25)
+    enable_iterative_discovery: bool = False
+    strict_llm: bool = False
 
 
 class PassageOutput(BaseModel):
@@ -39,6 +45,7 @@ class ClaimOutput(BaseModel):
     id: str
     claim_text: str
     claim_type: str
+    verification_status: str = "unverified"
     confidence: float
 
 
@@ -49,6 +56,14 @@ class ClaimEvidenceOutput(BaseModel):
     explanation: str
 
 
+class ResearchGapOutput(BaseModel):
+    gap_type: str
+    title: str
+    description: str
+    is_retrieval_gap: bool = False
+    suggested_direction: str | None = None
+
+
 class ReportOutput(BaseModel):
     title: str
     markdown_content: str
@@ -57,7 +72,12 @@ class ReportOutput(BaseModel):
 
 class ResearchExecuteResponse(BaseModel):
     run_id: str
+    status: str = "completed"
     passages: list[PassageOutput]
     claims: list[ClaimOutput]
     evidence: list[ClaimEvidenceOutput]
+    gaps: list[ResearchGapOutput] = Field(default_factory=list)
+    agent_executions: list[dict[str, Any]] = Field(default_factory=list)
+    workflow_events: list[dict[str, Any]] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
     report: ReportOutput

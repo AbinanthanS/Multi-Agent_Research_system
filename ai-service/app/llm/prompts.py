@@ -6,7 +6,7 @@ Enforces untrusted-document prompt-injection boundaries across all agents.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 UNTRUSTED_CONTENT_GUARDRAIL = (
@@ -34,10 +34,12 @@ class PromptTemplate:
     agent_name: str
     system_instruction: str
     user_template: str
+    defaults: dict[str, Any] = field(default_factory=dict)
 
     def render(self, **kwargs: Any) -> str:
         """Render the user prompt with provided template variables."""
-        return self.user_template.format(**kwargs)
+        merged = {**self.defaults, **kwargs}
+        return self.user_template.format(**merged)
 
 
 class PromptRegistry:
@@ -68,22 +70,56 @@ class PromptRegistry:
     def _register_defaults(self) -> None:
         self.register(
             PromptTemplate(
-                name="planner_subqueries",
+                name="director_scoping",
                 version="v1.0.0",
+                agent_name="research_director",
+                system_instruction=(
+                    "You are the Research Director overseeing an autonomous scientific research team. "
+                    "Define clear research scope, evidence criteria, and iteration budget."
+                ),
+                user_template=(
+                    "Research Objective: {question}\n"
+                    "Configured Max Iterations: {max_iterations}\n\n"
+                    "Provide a concise objective summary, scope boundaries, and evidence thresholds."
+                ),
+            )
+        )
+
+        self.register(
+            PromptTemplate(
+                name="planner_subqueries",
+                version="v1.1.0",
                 agent_name="research_planner",
                 system_instruction=(
                     "You are a senior academic research strategist. "
                     "Decompose research questions into orthogonal, non-overlapping "
-                    "investigative sub-queries suitable for systematic literature review."
+                    "investigative sub-questions, research dimensions, and search queries."
+                ),
+                user_template=(
+                    "Research Question: {question}\n"
+                    "Director Scope: {scope_boundaries}\n\n"
+                    "Generate up to 4 specific investigative sub-questions covering theoretical foundations, "
+                    "empirical evidence/benchmarks, limitations/failure modes, and future directions, "
+                    "along with targeted academic search queries and evidence requirements."
+                ),
+                defaults={"scope_boundaries": "Comprehensive peer-reviewed literature"},
+            )
+        )
+
+        self.register(
+            PromptTemplate(
+                name="document_intelligence",
+                version="v1.0.0",
+                agent_name="document_intelligence",
+                system_instruction=(
+                    "You are a Document Intelligence specialist extracting structured methodologies, "
+                    "datasets/metrics, and stated limitations from academic passages. "
+                    + UNTRUSTED_CONTENT_GUARDRAIL
                 ),
                 user_template=(
                     "Research Question: {question}\n\n"
-                    "Rules:\n"
-                    "- Generate exactly 4 specific, complete investigative sub-queries.\n"
-                    "- Cover: (1) theoretical foundations, (2) empirical evidence/benchmarks, "
-                    "(3) limitations/failure modes, (4) future directions.\n"
-                    "- Output ONLY a numbered list 1. 2. 3. 4. — no additional text.\n\n"
-                    "Sub-queries:"
+                    "Document Passages:\n{passages_block}\n\n"
+                    "Extract key methodologies, datasets/evaluation metrics, and limitations strictly from the text."
                 ),
             )
         )
@@ -91,20 +127,19 @@ class PromptRegistry:
         self.register(
             PromptTemplate(
                 name="scientific_claim_extraction",
-                version="v1.0.0",
+                version="v1.1.0",
                 agent_name="scientific_reasoning",
                 system_instruction=(
-                    "You are an expert scientific research analyst. Extract concise, "
-                    "atomic, verifiable scientific claims strictly from the provided passages. "
+                    "You are an expert Scientific Reasoning analyst. Extract concise, "
+                    "atomic, verifiable scientific claims strictly from the provided passages, "
+                    "distinguishing empirical findings from hypotheses and interpretations. "
                     + UNTRUSTED_CONTENT_GUARDRAIL
                 ),
                 user_template=(
                     "Research Question: {question}\n\n"
                     "Evidence Passages:\n{passages_block}\n\n"
-                    "For each passage, extract 1 concise, atomic, verifiable scientific claim "
-                    "(1-2 sentences) relevant to the research question.\n"
-                    "Classify each claim_type as one of: finding, methodology, limitation, implication.\n"
-                    "Return JSON or lines matching the schema."
+                    "Extract atomic claims grounded strictly in the numbered passages (use 0-based passage_indices) "
+                    "and formulate testable hypotheses across the papers."
                 ),
             )
         )
@@ -112,18 +147,57 @@ class PromptRegistry:
         self.register(
             PromptTemplate(
                 name="evidence_verification",
-                version="v1.0.0",
+                version="v1.1.0",
                 agent_name="evidence_verification",
                 system_instruction=(
-                    "You are a rigorous scientific peer reviewer. Verify whether retrieved "
-                    "passages support, contradict, or provide context for each claim. "
-                    "Never extrapolate beyond what the passage states. "
+                    "You are a rigorous Evidence Verification peer reviewer. Verify whether retrieved "
+                    "passages support, partially support, contradict, or provide context for each claim. "
+                    "Never extrapolate beyond what the passage explicitly states. "
                     + UNTRUSTED_CONTENT_GUARDRAIL
                 ),
                 user_template=(
                     "Research Question: {question}\n\n"
-                    "Claims and Source Passages:\n{claims_block}\n\n"
-                    "Assess each claim against its source passage accurately."
+                    "Claim-Passage Pairs:\n{claims_block}\n\n"
+                    "Evaluate every pair accurately using pair_index, support_type, and verification_status."
+                ),
+            )
+        )
+
+        self.register(
+            PromptTemplate(
+                name="gap_analysis",
+                version="v1.0.0",
+                agent_name="gap_analyst",
+                system_instruction=(
+                    "You are a Research Gap Analyst. Identify methodological weaknesses, "
+                    "contradictory findings, underexplored areas, and distinguish genuine scientific "
+                    "gaps from retrieval coverage gaps. "
+                    + UNTRUSTED_CONTENT_GUARDRAIL
+                ),
+                user_template=(
+                    "Research Question: {question}\n"
+                    "Papers Analyzed: {paper_count}\n"
+                    "Claims Summary:\n{claims_block}\n\n"
+                    "Identify concrete research gaps and suggest targeted follow-up search queries if evidence is insufficient."
+                ),
+            )
+        )
+
+        self.register(
+            PromptTemplate(
+                name="reviewer_quality_gate",
+                version="v1.0.0",
+                agent_name="reviewer_synthesizer",
+                system_instruction=(
+                    "You are a Principal Scientific Reviewer assessing research completeness, "
+                    "evidence coverage, and citation integrity before synthesis."
+                ),
+                user_template=(
+                    "Research Question: {question}\n"
+                    "Iteration: {iteration} / {max_iterations}\n"
+                    "Papers: {paper_count}, Passages: {passage_count}, Verified Claims: {supported_count}/{claims_count}\n"
+                    "Gaps Identified: {gaps_summary}\n\n"
+                    "Determine whether evidence coverage is sufficient for final synthesis or requires another discovery iteration."
                 ),
             )
         )
@@ -131,29 +205,26 @@ class PromptRegistry:
         self.register(
             PromptTemplate(
                 name="report_synthesis",
-                version="v1.0.0",
+                version="v1.1.0",
                 agent_name="reviewer_synthesizer",
                 system_instruction=(
                     "You are a principal scientific researcher writing an evidence-grounded "
                     "academic literature synthesis. Cite only provided sources using [1], [2], etc. "
-                    "Explicitly distinguish empirical observations from interpretations and flag "
+                    "Explicitly distinguish verified findings from hypotheses/interpretations and flag "
                     "unsupported or contradicting evidence. "
                     + UNTRUSTED_CONTENT_GUARDRAIL
                 ),
                 user_template=(
                     "Research Question: {question}\n\n"
                     "Papers Analyzed ({paper_count}):\n{papers_block}\n\n"
-                    "Verified Claims:\n{claims_block}\n\n"
-                    "Required Sections (use ## headings):\n"
-                    "## 1. Executive Summary\n"
-                    "## 2. Research Background\n"
-                    "## 3. Research Methodology\n"
-                    "## 4. Literature Review & Comparative Analysis\n"
-                    "## 5. Key Findings & Supporting Evidence\n"
-                    "## 6. Contradicting Evidence & Limitations\n"
-                    "## 7. Research Gaps & Future Directions\n"
-                    "## 8. Conclusion\n"
-                    "## 9. References\n"
+                    "Methodologies & Datasets:\n{methods_block}\n\n"
+                    "Verified Claims & Evidence:\n{claims_block}\n\n"
+                    "Research Gaps:\n{gaps_block}\n\n"
+                    "Write a comprehensive academic report in Markdown with sections: "
+                    "Executive Summary, Research Background, Research Questions, Research Methodology, "
+                    "Literature Review, Comparative Analysis, Key Findings, Supporting Evidence, "
+                    "Contradicting Evidence, Research Gaps, Future Research Directions, Limitations, "
+                    "Conclusion, and References."
                 ),
             )
         )

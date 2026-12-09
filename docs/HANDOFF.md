@@ -1,7 +1,7 @@
 # ResearchOS Implementation Handoff & Session State
 
 **Date:** 2026-12-09  
-**Status:** Phase 5 Completed  
+**Status:** Phase 6 Completed  
 
 ---
 
@@ -12,26 +12,18 @@
 - **Phase 3 (Google OIDC Authentication)**: Completed.
 - **Phase 4 (Centralized Gemini Client)**: Completed.
 - **Phase 5 (Research Data Pipeline & Ingestion)**: Completed.
-  - Academic paper adapters in Python (`ai-service/app/providers/arxiv.py`, `semantic_scholar.py`, `openalex.py`, `http.py`, `discovery.py`) with DOI/title deduplication, partial-failure tolerance, and deterministic relevance ranking.
-  - SSRF-hardened PDF download (`validate_safe_pdf_url`, redirect target validation, MIME & `%PDF-` header checks) in `ai-service/app/services/pdf_extractor.py`.
-  - Canonical document ingestion pipeline (`ai-service/app/services/ingestion.py`) with deduplication, PyMuPDF section extraction, structure-aware chunking, metadata enrichment, and Gemini embedding provenance.
-  - Centralized Hybrid RAG retrieval (`ai-service/app/services/retrieval.py` & `vector_search.py`) supporting `bm25`, `dense`, `hybrid` (Reciprocal Rank Fusion), and `hybrid_rerank` modes with metadata filtering.
-  - Literature API router (`ai-service/app/api/papers.py`) mounted at `/api/v1/papers` (`/discover`, `/ingest`, `/search`).
-  - Full `ai-service` pytest suite passes (`51/51`), `ruff check` passes with 0 errors on Phase 5 files.
+- **Phase 6 (Multi-Agent LangGraph Workflow)**: Completed.
+  - Implemented all 9 specialized agents in `ai-service/app/agents/specialists.py` with typed Pydantic schemas (`ai-service/app/schemas/agents.py`) and versioned prompts (`ai-service/app/llm/prompts.py`).
+  - Built conditional LangGraph `StateGraph` (`ai-service/app/agents/research_graph.py`) with `_route_after_review` loop, bounded iterations, max agent execution limits, and `MemorySaver` checkpointing (`checkpointed_research_graph`).
+  - Implemented async background run manager (`ai-service/app/agents/run_manager.py`) and `/api/v1/research/runs/{run_id}/start`, `/status`, `/cancel` endpoints (`ai-service/app/api/research.py`).
+  - Added `ai-service/tests/conftest.py` to isolate `gemini_client` during automated tests so zero live Gemini API credits are consumed.
+  - Full `ai-service` pytest suite passes (`56/56`), `ruff check` passes with 0 errors on Phase 6 files.
 
 ---
 
 ## 2. Exact Next Steps When Resuming
 
-Proceed to **Phase 6: Multi-Agent LangGraph Workflow**:
-1. Implement all 9 specialized agents with typed Pydantic I/O schemas and prompt registry versions:
-   1. Research Director
-   2. Research Planner
-   3. Literature Discovery Agent
-   4. Document Intelligence Agent
-   5. Evidence Retrieval Agent
-   6. Scientific Reasoning Agent
-   7. Evidence Verification Agent (5-state verification)
-   8. Research Gap Analyst
-   9. Reviewer & Synthesizer
-2. Connect them in a conditional LangGraph state machine with bounded iterations, checkpointing, execution event logging, and failure recovery.
+Proceed to **Phase 7: Evidence, Claims & Reports**:
+1. Persist claims, evidence links, contradictions, research gaps, report versions, and verified report citations in PostgreSQL via SQLAlchemy 2.x repositories.
+2. Implement citation audit API & Markdown / PDF export endpoints (`/api/v1/evidence`, `/api/v1/reports`).
+3. Add unit and integration tests for claim provenance, contradiction detection, citation verification, report versioning, and exports.
