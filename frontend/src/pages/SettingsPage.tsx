@@ -1,21 +1,58 @@
+import { LogOut, Shield } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "../components/ui/button";
 import { PageHeader } from "../components/ui/PageHeader";
-import { useHealth } from "../hooks/useResearch";
+import { useAuth } from "../context/AuthContext";
 import { useWorkspace, WORKSPACES } from "../context/WorkspaceContext";
+import { useHealth } from "../hooks/useResearch";
 
 export function SettingsPage() {
   const health = useHealth();
+  const { user, logout } = useAuth();
   const { workspaceId, setWorkspaceId } = useWorkspace();
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-2xl space-y-6">
       <PageHeader
         title="Settings"
-        description="Workspace context is stored locally. Research records always come from the backend API."
+        description="Manage your authenticated Google OIDC session, workspace context, and ResearchOS backend status."
       />
-      <section className="mb-6 rounded-xl border border-line bg-elevated p-5">
+
+      <section className="rounded-xl border border-line bg-elevated p-5">
+        <h2 className="flex items-center gap-2 text-sm font-medium">
+          <Shield size={15} className="text-accent" />
+          Account & Authentication
+        </h2>
+        {user ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              {user.picture ? (
+                <img src={user.picture} alt={user.name || user.email} className="h-10 w-10 rounded-full" />
+              ) : null}
+              <div>
+                <p className="text-sm font-medium text-fg">{user.name || "Researcher"}</p>
+                <p className="text-xs text-fg-muted">{user.email}</p>
+              </div>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => void logout()} className="gap-2">
+              <LogOut size={14} />
+              Sign out
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-3 flex items-center justify-between gap-4">
+            <p className="text-sm text-fg-secondary">Not signed in via Google OIDC.</p>
+            <Button asChild size="sm">
+              <Link to="/login">Sign in with Google</Link>
+            </Button>
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-xl border border-line bg-elevated p-5">
         <h2 className="text-sm font-medium">Workspace</h2>
         <p className="mt-1 text-sm text-fg-secondary">
-          Labels the header and greeting. It does not create a separate server-side dataset.
+          Select the active research workspace context.
         </p>
         <select
           value={workspaceId}
@@ -29,7 +66,8 @@ export function SettingsPage() {
           ))}
         </select>
       </section>
-      <section className="mb-6 rounded-xl border border-line bg-elevated p-5">
+
+      <section className="rounded-xl border border-line bg-elevated p-5">
         <h2 className="text-sm font-medium">API connection</h2>
         <dl className="mt-3 space-y-2 font-mono text-xs text-fg-secondary">
           <div className="flex justify-between">
@@ -51,13 +89,6 @@ export function SettingsPage() {
             <dd>{health.data?.service ?? "—"}</dd>
           </div>
         </dl>
-      </section>
-      <section className="rounded-xl border border-line bg-elevated p-5">
-        <h2 className="text-sm font-medium">Appearance</h2>
-        <p className="mt-2 text-sm text-fg-secondary">
-          Research Intelligence uses a dark scientific workspace as the primary theme. Light mode is not implemented.
-        </p>
-        <p className="mt-4 font-mono text-xs text-fg-muted">Application version 0.1.0</p>
       </section>
     </div>
   );

@@ -1,18 +1,22 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
-import { Sparkles, ArrowRight, CheckCircle2 } from "lucide-react";
-import { useCreateRun } from "../hooks/useResearch";
-import { useToast } from "../hooks/useToast";
-import { PageHeader } from "../components/ui/PageHeader";
-import { Button } from "../components/ui/button";
 import { ApiClientError } from "../api/client";
+import { Button } from "../components/ui/button";
+import { PageHeader } from "../components/ui/PageHeader";
+import { useCreateRun, useProjects } from "../hooks/useResearch";
+import { useToast } from "../hooks/useToast";
 
 const schema = z.object({
   question: z.string().trim().min(10, "Enter at least 10 characters").max(2000),
   domain: z.string().trim().max(100).optional(),
+  projectId: z.string().optional(),
   maxPapers: z.number({ error: "Enter a paper limit" }).int().min(1).max(100),
+  maxIterations: z.number().int().min(1).max(5),
+  yearFrom: z.string().optional(),
+  yearTo: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -34,21 +38,47 @@ const DOMAINS = [
 export function NewResearchPage() {
   const navigate = useNavigate();
   const create = useCreateRun();
+  const projectsQuery = useProjects();
   const { toast } = useToast();
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { question: "", domain: "", maxPapers: 20 },
+    defaultValues: {
+      question: "",
+      domain: "",
+      projectId: "",
+      maxPapers: 20,
+      maxIterations: 2,
+      yearFrom: "",
+      yearTo: "",
+    },
   });
-  const question = form.watch("question");
+  const question = useWatch({ control: form.control, name: "question" }) ?? "";
 
   async function onSubmit(values: FormValues) {
-    const filters: { maxPapers: number; domain?: string } = {
+    const filters: {
+      maxPapers: number;
+      maxIterations: number;
+      domain?: string;
+      yearFrom?: number;
+      yearTo?: number;
+    } = {
       maxPapers: values.maxPapers,
+      maxIterations: values.maxIterations,
     };
     if (values.domain?.trim()) filters.domain = values.domain.trim();
+    if (values.yearFrom?.trim()) {
+      const yFrom = Number(values.yearFrom);
+      if (Number.isInteger(yFrom) && yFrom >= 1900) filters.yearFrom = yFrom;
+    }
+    if (values.yearTo?.trim()) {
+      const yTo = Number(values.yearTo);
+      if (Number.isInteger(yTo) && yTo <= 2100) filters.yearTo = yTo;
+    }
+
     try {
       const run = await create.mutateAsync({
         question: values.question.trim(),
+        project_id: values.projectId || undefined,
         filters,
       });
       toast("Research run created.", "success");
@@ -65,10 +95,13 @@ export function NewResearchPage() {
       <PageHeader
         eyebrow="New investigation"
         title="Frame a research question"
-        description="The system will search academic literature, extract evidence-grounded claims, verify support classifications, and synthesize a review report."
+        description="ResearchOS will search academic literature, extract evidence-grounded claims, verify support classifications, and synthesize a citation-audited report."
       />
 
-      <form onSubmit={form.handleSubmit(onSubmit)} className="specular-card mt-6 space-y-6 rounded-2xl bg-elevated/75 p-6 backdrop-blur-md sm:p-8">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="specular-card mt-6 space-y-6 rounded-2xl bg-elevated/75 p-6 backdrop-blur-md sm:p-8"
+      >
         <div>
           <label htmlFor="question" className="mb-2 block text-sm font-medium text-fg">
             Research question
@@ -77,7 +110,7 @@ export function NewResearchPage() {
             id="question"
             rows={5}
             {...form.register("question")}
-            className="w-full rounded-xl border border-line/80 bg-surface/70 p-4 text-base leading-relaxed text-fg placeholder:text-fg-muted focus:border-accent/40 focus:ring-1 focus:ring-accent/30 focus:outline-none transition-all"
+            className="w-full rounded-xl border border-line/80 bg-surface/70 p-4 text-base leading-relaxed text-fg transition-all placeholder:text-fg-muted focus:border-accent/40 focus:ring-1 focus:ring-accent/30 focus:outline-none"
             placeholder="What should this investigation answer?"
           />
           <div className="mt-2 flex justify-between text-xs text-fg-muted">
@@ -87,7 +120,7 @@ export function NewResearchPage() {
         </div>
 
         <div>
-          <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-fg-muted font-mono">
+          <p className="mb-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Example prompts
           </p>
           <div className="flex flex-col gap-2">
@@ -117,7 +150,7 @@ export function NewResearchPage() {
               id="domain"
               list="domain-options"
               {...form.register("domain")}
-              className="h-10 w-full rounded-lg border border-line/80 bg-surface/70 px-3 text-sm text-fg placeholder:text-fg-muted focus:border-accent/40 focus:ring-1 focus:ring-accent/30 focus:outline-none transition-all"
+              className="h-10 w-full rounded-lg border border-line/80 bg-surface/70 px-3 text-sm text-fg transition-all placeholder:text-fg-muted focus:border-accent/40 focus:ring-1 focus:ring-accent/30 focus:outline-none"
               placeholder="e.g. Computational Chemistry"
             />
             <datalist id="domain-options">
@@ -127,8 +160,28 @@ export function NewResearchPage() {
             </datalist>
           </div>
           <div>
-            <label htmlFor="maxPapers" className="mb-2 block text-sm font-medium text-fg">
-              Maximum papers
+            <label htmlFor="projectId" className="mb-2 block text-sm font-medium text-fg">
+              Project <span className="text-xs font-normal text-fg-muted">(optional)</span>
+            </label>
+            <select
+              id="projectId"
+              {...form.register("projectId")}
+              className="h-10 w-full rounded-lg border border-line/80 bg-surface/70 px-3 text-sm text-fg focus:border-accent/40 focus:outline-none"
+            >
+              <option value="">Default workspace</option>
+              {(projectsQuery.data ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-4">
+          <div>
+            <label htmlFor="maxPapers" className="mb-2 block text-xs font-medium text-fg">
+              Max papers
             </label>
             <input
               id="maxPapers"
@@ -136,14 +189,54 @@ export function NewResearchPage() {
               min={1}
               max={100}
               {...form.register("maxPapers", { valueAsNumber: true })}
-              className="h-10 w-full rounded-lg border border-line/80 bg-surface/70 px-3 text-sm text-fg focus:border-accent/40 focus:ring-1 focus:ring-accent/30 focus:outline-none transition-all"
+              className="h-10 w-full rounded-lg border border-line/80 bg-surface/70 px-3 text-sm text-fg focus:border-accent/40 focus:outline-none"
             />
-            <p className="mt-1.5 text-xs text-fg-muted font-mono">Discovery limit: 1–100 papers</p>
+          </div>
+          <div>
+            <label htmlFor="maxIterations" className="mb-2 block text-xs font-medium text-fg">
+              Research depth
+            </label>
+            <input
+              id="maxIterations"
+              type="number"
+              min={1}
+              max={5}
+              {...form.register("maxIterations", { valueAsNumber: true })}
+              className="h-10 w-full rounded-lg border border-line/80 bg-surface/70 px-3 text-sm text-fg focus:border-accent/40 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label htmlFor="yearFrom" className="mb-2 block text-xs font-medium text-fg">
+              Year from
+            </label>
+            <input
+              id="yearFrom"
+              type="number"
+              min={1900}
+              max={2100}
+              placeholder="2020"
+              {...form.register("yearFrom")}
+              className="h-10 w-full rounded-lg border border-line/80 bg-surface/70 px-3 text-sm text-fg focus:border-accent/40 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label htmlFor="yearTo" className="mb-2 block text-xs font-medium text-fg">
+              Year to
+            </label>
+            <input
+              id="yearTo"
+              type="number"
+              min={1900}
+              max={2100}
+              placeholder="2026"
+              {...form.register("yearTo")}
+              className="h-10 w-full rounded-lg border border-line/80 bg-surface/70 px-3 text-sm text-fg focus:border-accent/40 focus:outline-none"
+            />
           </div>
         </div>
 
         <div className="rounded-xl border border-line/70 bg-surface/40 p-4 text-sm text-fg-secondary">
-          <p className="font-medium text-fg">Automated multi-agent outputs</p>
+          <p className="font-medium text-fg">Automated 9-agent outputs</p>
           <ul className="mt-2.5 space-y-1.5 pl-0 text-xs text-fg-muted">
             <li className="flex items-center gap-2">
               <CheckCircle2 size={13} className="text-success" />
@@ -151,28 +244,20 @@ export function NewResearchPage() {
             </li>
             <li className="flex items-center gap-2">
               <CheckCircle2 size={13} className="text-success" />
-              <span>Semantic RAG extraction with supporting, contradicting, or contextual passage tags</span>
+              <span>Hybrid RAG extraction with supporting, contradicting, or contextual passage tags</span>
             </li>
             <li className="flex items-center gap-2">
               <CheckCircle2 size={13} className="text-success" />
-              <span>Synthesized scientific review with citations and claim confidence matrix</span>
+              <span>Citation-audited scientific synthesis with Markdown and PDF export</span>
             </li>
           </ul>
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => form.reset()}
-          >
+          <Button type="button" variant="outline" onClick={() => form.reset()}>
             Clear
           </Button>
-          <Button
-            type="submit"
-            disabled={create.isPending}
-            className="shadow-sm"
-          >
+          <Button type="submit" disabled={create.isPending} className="shadow-sm">
             {create.isPending ? "Creating…" : "Create research run"}
           </Button>
         </div>

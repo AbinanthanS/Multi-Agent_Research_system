@@ -127,3 +127,32 @@ async def list_research_runs(
         )
         for r in runs
     ]
+
+
+@router.get("/api/v1/runs/{run_id}", response_model=RunResponse)
+async def get_research_run(
+    run_id: str,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> RunResponse:
+    run = await ResearchRepository.get_run_for_user(db, run_id, current_user)
+    return RunResponse(
+        id=str(run.id),
+        project_id=str(run.project_id) if run.project_id else None,
+        question=run.question,
+        status=run.status,
+        filters=run.filters,
+        created_at=run.created_at.isoformat() if run.created_at else "",
+    )
+
+
+@router.delete("/api/v1/runs/{run_id}")
+async def delete_research_run(
+    run_id: str,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+):
+    run = await ResearchRepository.get_run_for_user(db, run_id, current_user)
+    await db.delete(run)
+    await db.flush()
+    return {"id": str(run.id), "deleted": True}

@@ -1,30 +1,25 @@
 # ResearchOS Implementation Handoff & Session State
 
 **Date:** 2026-12-09  
-**Status:** Phase 7 Completed  
+**Status:** Phase 8 Completed  
 
 ---
 
 ## 1. Completed Phases
 
-- **Phase 1 (Audit & Baseline)**: Completed.
-- **Phase 2 (Unified Backend Foundation)**: Completed.
-- **Phase 3 (Google OIDC Authentication)**: Completed.
-- **Phase 4 (Centralized Gemini Client)**: Completed.
-- **Phase 5 (Research Data Pipeline & Ingestion)**: Completed.
-- **Phase 6 (Multi-Agent LangGraph Workflow)**: Completed.
-- **Phase 7 (Evidence, Claims & Reports)**: Completed.
-  - Implemented 7-point citation provenance verification (`ai-service/app/services/citation_audit.py`).
-  - Implemented UTF-8 Markdown & multi-page academic A4 PDF export via PyMuPDF Story (`ai-service/app/services/report_export.py`).
-  - Implemented SQLAlchemy 2.x `ResearchRepository` (`ai-service/app/repositories/research_repository.py`) with strict user/workspace ownership isolation, claim/evidence persistence, contradiction queries, and report versioning.
-  - Created and mounted `/api/v1/projects`, `/api/v1/runs`, `/api/v1/evidence`, and `/api/v1/reports` routers (`ai-service/app/api/projects.py`, `evidence.py`, `reports.py`).
-  - Full `ai-service` pytest suite passes (`60/60`), `ruff check` passes with 0 errors on Phase 7 files.
+- **Phase 1–7**: Completed (`60/60` backend pytest passing).
+- **Phase 8 (Frontend Integration)**: Completed.
+  - Updated `frontend/vite.config.ts` proxy to canonical FastAPI port `8000`.
+  - Upgraded `frontend/src/api/client.ts`, `frontend/src/types/domain.ts`, and `frontend/src/hooks/useResearch.ts` with `credentials: "include"`, real-time background run polling (`/research/runs/{id}/status`), cancellation, paper discovery, evidence/gaps queries, and Markdown/PDF exports.
+  - Upgraded UI across `AppHeader.tsx` (ResearchOS branding + Google OIDC profile menu/logout), `AppSidebar.tsx`, `PipelineStepper.tsx` (9-agent real telemetry monitor), `EvidenceCard.tsx` (5-state verification badges), `ReportReader.tsx` (citation audit badge + real PDF export), `NewResearchPage.tsx` (year range, depth, project filters), `ResearchWorkspacePage.tsx` (live 9-agent execution, cancellation, gaps, versioned reports), and `SettingsPage.tsx`.
+  - Installed Vitest & React Testing Library and created `frontend/src/test/researchos.test.tsx` (`7/7` passing).
+  - Verified `npm run typecheck`, `npm run lint` (0 errors), `npm run build`, and `pytest ai-service/tests` (`60/60`).
 
 ---
 
 ## 2. Exact Next Steps When Resuming
 
-Proceed to **Phase 8: Frontend Integration**:
-1. Connect React workspace, dashboard, agent monitor, literature explorer, evidence explorer, report reader, and user profile menu to the unified FastAPI `/api/v1/*` endpoints.
-2. Ensure zero simulated agent progress or static dashboard statistics; add loading, empty, error, and retry states plus Markdown/PDF export actions.
-3. Add Vitest frontend automated tests covering auth, protected routes, dashboard, research submission, evidence inspection, and report rendering.
+Proceed to **Phase 9: Evaluation & Benchmarking**:
+1. Build a reproducible benchmark dataset (`ai-service/app/evaluation/dataset.py`) with ground-truth relevant papers, passages, claims, and contradiction labels.
+2. Implement retrieval & verification metrics (`Recall@K`, `Precision@K`, `MRR`, `nDCG@K`, citation correctness, supported/contradiction rates, latency, Gemini token/request usage).
+3. Implement experiments **E1–E5** (`single-LLM vs multi-agent`, `linear vs conditional`, `BM25 vs dense vs hybrid vs hybrid_rerank`, `verification on/off`, `one-pass vs iterative`) + `/api/v1/evaluations` API and frontend Evaluation Dashboard.

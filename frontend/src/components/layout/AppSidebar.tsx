@@ -55,12 +55,12 @@ export function AppSidebar({
       >
         <div className={cn("flex items-center gap-3 px-4 py-5", collapsed && "justify-center px-2")}>
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-accent-strong text-sm font-semibold text-white shadow-[0_0_15px_-3px_rgba(139,92,246,0.35)]">
-            RI
+            RO
           </div>
           {!collapsed ? (
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium tracking-tight">Research Intelligence</p>
-              <p className="text-[11px] text-fg-muted">Evidence workspace</p>
+              <p className="truncate text-sm font-medium tracking-tight">ResearchOS</p>
+              <p className="text-[11px] text-fg-muted">Evidence intelligence</p>
             </div>
           ) : null}
         </div>

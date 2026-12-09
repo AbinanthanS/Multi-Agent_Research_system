@@ -1,8 +1,9 @@
-import { Menu, Plus, Search } from "lucide-react";
+import { LogIn, LogOut, Menu, Plus, Search, User } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useResearchRuns } from "../../hooks/useResearch";
+import { useAuth } from "../../context/AuthContext";
 import { useWorkspace } from "../../context/WorkspaceContext";
+import { useResearchRuns } from "../../hooks/useResearch";
 import { Button } from "../ui/button";
 
 const LABELS: Record<string, string> = {
@@ -18,13 +19,14 @@ const LABELS: Record<string, string> = {
 export function AppHeader({ onMenu }: { onMenu: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const { workspaceName } = useWorkspace();
   const { data } = useResearchRuns();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Global ⌘K / Ctrl+K keyboard shortcut to focus search
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
@@ -60,11 +62,11 @@ export function AppHeader({ onMenu }: { onMenu: () => void }) {
       </button>
       <nav aria-label="Breadcrumb" className="hidden min-w-0 text-sm text-fg-muted sm:block">
         <ol className="flex items-center gap-2">
-          <li className="font-medium text-fg-muted/80">Research Intelligence</li>
+          <li className="font-medium text-fg-muted/80">ResearchOS</li>
           {crumbs.map((crumb) => (
             <li key={crumb} className="flex items-center gap-2">
               <span className="text-fg-muted/40">/</span>
-              <span className="truncate text-fg font-medium">{crumb}</span>
+              <span className="truncate font-medium text-fg">{crumb}</span>
             </li>
           ))}
         </ol>
@@ -82,9 +84,9 @@ export function AppHeader({ onMenu }: { onMenu: () => void }) {
           onBlur={() => window.setTimeout(() => setOpen(false), 150)}
           placeholder="Search research questions…"
           aria-label="Search research runs"
-          className="h-9 w-full rounded-lg border border-line/80 bg-elevated/70 pr-12 pl-9 text-sm text-fg placeholder:text-fg-muted focus:border-accent/40 focus:ring-1 focus:ring-accent/30 focus:outline-none transition-colors"
+          className="h-9 w-full rounded-lg border border-line/80 bg-elevated/70 pr-12 pl-9 text-sm text-fg transition-colors placeholder:text-fg-muted focus:border-accent/40 focus:ring-1 focus:ring-accent/30 focus:outline-none"
         />
-        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-line bg-surface/80 px-1.5 py-0.5 text-[10px] font-mono text-fg-muted">
+        <kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-line bg-surface/80 px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">
           ⌘K
         </kbd>
         {open && query.trim() ? (
@@ -96,7 +98,7 @@ export function AppHeader({ onMenu }: { onMenu: () => void }) {
                 <button
                   key={run.id}
                   type="button"
-                  className="block w-full rounded-lg px-3 py-2 text-left text-sm text-fg hover:bg-surface/80 transition-colors"
+                  className="block w-full rounded-lg px-3 py-2 text-left text-sm text-fg transition-colors hover:bg-surface/80"
                   onMouseDown={() => {
                     navigate(`/research/${run.id}`);
                     setQuery("");
@@ -118,7 +120,50 @@ export function AppHeader({ onMenu }: { onMenu: () => void }) {
         <Button asChild size="sm" className="gap-1.5 shadow-sm">
           <Link to="/research/new">
             <Plus size={15} />
-            <span className="hidden sm:inline font-medium">New Research</span>
+            <span className="hidden font-medium sm:inline">New Research</span>
+          </Link>
+        </Button>
+      )}
+      {user ? (
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="User menu"
+            className="flex items-center gap-2 rounded-lg border border-line/80 bg-surface/60 px-2.5 py-1.5 text-xs text-fg hover:bg-elevated"
+          >
+            {user.picture ? (
+              <img src={user.picture} alt={user.name || user.email} className="h-5 w-5 rounded-full" />
+            ) : (
+              <User size={14} className="text-accent" />
+            )}
+            <span className="hidden max-w-[120px] truncate md:inline">{user.name || user.email}</span>
+          </button>
+          {menuOpen ? (
+            <div className="specular-card absolute right-0 top-11 z-30 w-56 rounded-xl bg-elevated p-2 shadow-xl">
+              <div className="border-b border-line px-2 py-2">
+                <p className="truncate text-xs font-medium text-fg">{user.name || "Researcher"}</p>
+                <p className="truncate text-[11px] text-fg-muted">{user.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  void logout();
+                }}
+                className="mt-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-error hover:bg-surface"
+              >
+                <LogOut size={13} />
+                Sign out
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <Button asChild variant="outline" size="sm" className="gap-1.5">
+          <Link to="/login">
+            <LogIn size={14} />
+            <span className="hidden sm:inline">Sign in</span>
           </Link>
         </Button>
       )}

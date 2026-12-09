@@ -1,11 +1,13 @@
-import { Check, Copy, Download, Printer } from "lucide-react";
+import { Check, Copy, Download, FileDown, Printer, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeSanitize from "rehype-sanitize";
 import rehypeHighlight from "rehype-highlight";
-import type { ResearchReport, ResearchRun } from "../../types/domain";
+import rehypeSanitize from "rehype-sanitize";
+import remarkGfm from "remark-gfm";
+import { api } from "../../api/client";
+import { useToast } from "../../hooks/useToast";
 import { formatDateTime, parseStructuredContent } from "../../lib/format";
+import type { ResearchReport, ResearchRun } from "../../types/domain";
 
 interface Heading {
   id: string;
@@ -45,6 +47,8 @@ export function ReportReader({
   run?: ResearchRun;
 }) {
   const [copied, setCopied] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const { toast } = useToast();
   const markdown = report.markdown_content ?? "";
   const structured = parseStructuredContent(report.structured_content);
   const headings = useMemo(() => extractHeadings(markdown), [markdown]);
@@ -66,8 +70,34 @@ export function ReportReader({
     URL.revokeObjectURL(url);
   }
 
+  async function downloadPdf() {
+    setExportingPdf(true);
+    try {
+      const blob = await api.exportReportPdf(report);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(report.title || "research-report").replace(/\s+/g, "-").toLowerCase()}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("PDF exported successfully.", "success");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to export PDF.", "error");
+    } finally {
+      setExportingPdf(false);
+    }
+  }
+
   const summary =
-    structured && typeof structured.summary === "string" ? structured.summary : null;
+    structured && typeof structured.executive_summary === "string"
+      ? structured.executive_summary
+      : structured && typeof structured.summary === "string"
+        ? structured.summary
+        : null;
+
+  const papersAnalyzed = structured?.total_papers_analyzed ?? structured?.papers_analyzed;
+  const passagesExtracted = structured?.total_passages_extracted ?? structured?.passages_extracted;
+  const auditScore = report.citation_audit_score ?? structured?.citation_audit_score;
 
   return (
     <div className="report-shell lg:grid lg:grid-cols-[220px_minmax(0,1fr)_220px] lg:gap-8">
@@ -96,22 +126,28 @@ export function ReportReader({
       <article>
         <header className="mb-8 border-b border-line pb-6">
           <p className="font-sans text-[11px] uppercase tracking-[0.14em] text-fg-muted">
-            Scientific review
+            ResearchOS Scientific Synthesis
           </p>
           <h1 className="mt-2 font-serif text-3xl leading-tight text-fg">
             {report.title || run?.question || "Untitled report"}
           </h1>
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 font-sans text-xs text-fg-secondary">
-            <span>Version {report.version}</span>
-            <span>{formatDateTime(report.created_at)}</span>
-            <span className="font-mono">Run {report.run_id}</span>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 font-sans text-xs text-fg-secondary">
+            <span>Version {report.version ?? 1}</span>
+            {report.created_at ? <span>{formatDateTime(report.created_at)}</span> : null}
+            {report.run_id ? <span className="font-mono">Run {report.run_id}</span> : null}
+            {typeof auditScore === "number" ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[11px] text-success">
+                <ShieldCheck size={12} />
+                Citation Audit: {Math.round(auditScore * 100)}%
+              </span>
+            ) : null}
           </div>
           <dl className="mt-4 grid grid-cols-2 gap-3 font-sans text-sm sm:grid-cols-3">
-            {structured?.papers_analyzed != null ? (
-              <Meta label="Papers analyzed" value={String(structured.papers_analyzed)} />
+            {papersAnalyzed != null ? (
+              <Meta label="Papers analyzed" value={String(papersAnalyzed)} />
             ) : null}
-            {structured?.passages_extracted != null ? (
-              <Meta label="Passages extracted" value={String(structured.passages_extracted)} />
+            {passagesExtracted != null ? (
+              <Meta label="Passages extracted" value={String(passagesExtracted)} />
             ) : null}
             {structured?.claims_count != null ? (
               <Meta label="Claims" value={String(structured.claims_count)} />
@@ -138,11 +174,20 @@ export function ReportReader({
           </button>
           <button
             type="button"
+            onClick={() => void downloadPdf()}
+            disabled={exportingPdf}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs text-fg-secondary hover:text-fg disabled:opacity-50"
+          >
+            <FileDown size={13} />
+            {exportingPdf ? "Generating PDF…" : "Export PDF"}
+          </button>
+          <button
+            type="button"
             onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-xs text-fg-secondary hover:text-fg"
           >
             <Printer size={13} />
-            Print / Save PDF
+            Print
           </button>
         </div>
 
@@ -181,9 +226,9 @@ export function ReportReader({
 
       <aside className="no-print mt-8 hidden lg:block">
         <div className="rounded-xl border border-line bg-elevated p-4 text-sm">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-fg-muted">Document</p>
+          <p className="text-[11px] uppercase tracking-[0.12em] text-fg-muted">Provenance</p>
           <p className="mt-3 text-fg-secondary">
-            Rendered from API markdown. Structured metadata is shown only when the backend supplies it.
+            Every citation is audited against real discovered papers and extracted PDF passages.
           </p>
           {run?.question ? (
             <p className="mt-4 text-xs leading-relaxed text-fg-muted">{run.question}</p>

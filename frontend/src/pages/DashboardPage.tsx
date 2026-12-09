@@ -48,7 +48,7 @@ export function DashboardPage() {
       })
       .sort((a, b) => {
         if (sort === "status") return a.status.localeCompare(b.status);
-        if (sort === "updated") return +new Date(b.updated_at) - +new Date(a.updated_at);
+        if (sort === "updated") return +new Date(b.updated_at ?? b.created_at) - +new Date(a.updated_at ?? a.created_at);
         return +new Date(b.created_at) - +new Date(a.created_at);
       });
   }, [runs, query, status, sort]);

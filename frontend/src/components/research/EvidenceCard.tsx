@@ -14,6 +14,14 @@ const CHIP: Record<string, string> = {
   contextual: "text-accent",
 };
 
+const VERIFICATION_STYLE: Record<string, string> = {
+  supported: "border-success/30 bg-success/10 text-success",
+  partially_supported: "border-warning/30 bg-warning/10 text-warning",
+  contradicted: "border-error/30 bg-error/10 text-error",
+  insufficient_evidence: "border-line bg-surface text-fg-muted",
+  unverified: "border-line bg-surface text-fg-muted",
+};
+
 export function EvidenceCard({
   claim,
   onSelectEvidence,
@@ -23,6 +31,7 @@ export function EvidenceCard({
 }) {
   const [open, setOpen] = useState(false);
   const evidence = Array.isArray(claim.evidence) ? claim.evidence : [];
+  const statusKey = claim.verification_status || "unverified";
 
   return (
     <article className="specular-card rounded-xl bg-elevated/85 p-5 backdrop-blur-sm">
@@ -32,10 +41,17 @@ export function EvidenceCard({
             {claim.claim_type}
           </span>
         ) : null}
-        <ConfidenceIndicator value={claim.confidence} />
-        <span className="ml-auto font-mono text-[11px] text-fg-muted">
-          {formatDateTime(claim.created_at)}
+        <span
+          className={`rounded-full border px-2 py-0.5 text-[11px] capitalize ${VERIFICATION_STYLE[statusKey] ?? VERIFICATION_STYLE.unverified}`}
+        >
+          {statusKey.replace(/_/g, " ")}
         </span>
+        <ConfidenceIndicator value={claim.confidence} />
+        {claim.created_at ? (
+          <span className="ml-auto font-mono text-[11px] text-fg-muted">
+            {formatDateTime(claim.created_at)}
+          </span>
+        ) : null}
       </div>
       <p className="text-[15px] leading-relaxed text-fg">{claim.claim_text}</p>
       <div className="mt-4 flex flex-wrap gap-3 text-xs">
