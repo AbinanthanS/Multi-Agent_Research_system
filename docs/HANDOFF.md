@@ -1,30 +1,37 @@
 # ResearchOS Implementation Handoff & Session State
 
 **Date:** 2026-12-09  
-**Status:** Phase 4 Completed  
+**Status:** Phase 5 Completed  
 
 ---
 
 ## 1. Completed Phases
 
-- **Phase 1 (Audit & Baseline)**: Completed (`19/19` ai-service, `9/9` backend, `0` frontend typecheck errors).
-- **Phase 2 (Unified Backend Foundation)**: Completed (`ai-service/app/database/session.py`, `ai-service/app/models/entities.py`, `ai-service/alembic/env.py`).
-- **Phase 3 (Google OIDC Authentication)**: Completed (`ai-service/app/services/auth_service.py`, `ai-service/app/api/auth.py`, `frontend/src/context/AuthContext.tsx`, `frontend/src/pages/LoginPage.tsx`, `frontend/src/components/layout/ProtectedRoute.tsx`, `docs/GOOGLE_OAUTH_SETUP.md`).
+- **Phase 1 (Audit & Baseline)**: Completed.
+- **Phase 2 (Unified Backend Foundation)**: Completed.
+- **Phase 3 (Google OIDC Authentication)**: Completed.
 - **Phase 4 (Centralized Gemini Client)**: Completed.
-  - Centralized `GeminiClient` built on official `google-genai` SDK (`ai-service/app/llm/gemini_client.py`).
-  - Strict `AI_PROVIDER=gemini` enforcement, temperature/token/timeout/retry/budget settings in `ai-service/app/core/config.py`.
-  - Normalized Gemini exceptions (`GeminiError`, `GeminiConfigError`, `GeminiRateLimitError`, `GeminiTimeoutError`, `GeminiBudgetExceededError`) and fixed `ForbiddenError` status code in `ai-service/app/core/errors.py`.
-  - Versioned `PromptRegistry` with untrusted-evidence prompt-injection delimiters (`ai-service/app/llm/prompts.py`).
-  - MRL L2 normalization (< 3072 dims) and dimension validation for `gemini-embedding-001`.
-  - Refactored `embedding_service.py` and `research_graph.py` to delegate all Gemini calls to `gemini_client`.
-  - Added 11 mocked tests in `ai-service/tests/test_gemini_client.py`; full `ai-service` suite passes (`34/34`), `ruff check` passes with 0 errors on Phase 4 files.
+- **Phase 5 (Research Data Pipeline & Ingestion)**: Completed.
+  - Academic paper adapters in Python (`ai-service/app/providers/arxiv.py`, `semantic_scholar.py`, `openalex.py`, `http.py`, `discovery.py`) with DOI/title deduplication, partial-failure tolerance, and deterministic relevance ranking.
+  - SSRF-hardened PDF download (`validate_safe_pdf_url`, redirect target validation, MIME & `%PDF-` header checks) in `ai-service/app/services/pdf_extractor.py`.
+  - Canonical document ingestion pipeline (`ai-service/app/services/ingestion.py`) with deduplication, PyMuPDF section extraction, structure-aware chunking, metadata enrichment, and Gemini embedding provenance.
+  - Centralized Hybrid RAG retrieval (`ai-service/app/services/retrieval.py` & `vector_search.py`) supporting `bm25`, `dense`, `hybrid` (Reciprocal Rank Fusion), and `hybrid_rerank` modes with metadata filtering.
+  - Literature API router (`ai-service/app/api/papers.py`) mounted at `/api/v1/papers` (`/discover`, `/ingest`, `/search`).
+  - Full `ai-service` pytest suite passes (`51/51`), `ruff check` passes with 0 errors on Phase 5 files.
 
 ---
 
 ## 2. Exact Next Steps When Resuming
 
-Proceed to **Phase 5: Research Data Pipeline & Ingestion**:
-1. Migrate academic paper discovery providers (`arXiv`, `Semantic Scholar`, `OpenAlex`) into Python (`ai-service/app/providers/`) with normalization, deduplication, and SSRF-safe PDF downloads.
-2. Build centralized ingestion & hybrid RAG (`pgvector` dense search + `rank-bm25` / Postgres FTS sparse search + Reciprocal Rank Fusion).
-3. Persist passages and embedding provenance (`model`, `dimensions`, `created_at`) cleanly.
-4. Add unit and mocked integration tests for providers, deduplication, ingestion, and hybrid retrieval.
+Proceed to **Phase 6: Multi-Agent LangGraph Workflow**:
+1. Implement all 9 specialized agents with typed Pydantic I/O schemas and prompt registry versions:
+   1. Research Director
+   2. Research Planner
+   3. Literature Discovery Agent
+   4. Document Intelligence Agent
+   5. Evidence Retrieval Agent
+   6. Scientific Reasoning Agent
+   7. Evidence Verification Agent (5-state verification)
+   8. Research Gap Analyst
+   9. Reviewer & Synthesizer
+2. Connect them in a conditional LangGraph state machine with bounded iterations, checkpointing, execution event logging, and failure recovery.

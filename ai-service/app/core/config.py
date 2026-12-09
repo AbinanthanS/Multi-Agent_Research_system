@@ -52,6 +52,10 @@ class Settings(BaseSettings):
         default=30,
         description="HTTP download timeout in seconds",
     )
+    SEMANTIC_SCHOLAR_API_KEY: str | None = Field(
+        default=None,
+        description="Optional Semantic Scholar API key for higher rate limits",
+    )
 
     # ── Gemini / LLM settings ──────────────────────────────────────────
     AI_PROVIDER: Literal["gemini"] = Field(
