@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     )
 
     # ── Gemini / LLM settings ──────────────────────────────────────────
+    AI_PROVIDER: Literal["gemini"] = Field(
+        default="gemini",
+        description="LLM provider identifier (strictly Google Gemini)",
+    )
     GEMINI_API_KEY: str | None = Field(
         default=None,
         description="Google Gemini API key for LLM and embedding calls",
@@ -66,6 +70,55 @@ class Settings(BaseSettings):
         default="gemini-embedding-001",
         description="Gemini embedding model for RAG vector search",
     )
+    GEMINI_EMBEDDING_DIMENSIONS: int = Field(
+        default=768,
+        ge=128,
+        le=3072,
+        description="Target output dimensionality for Gemini embeddings",
+    )
+    GEMINI_TEMPERATURE: float = Field(
+        default=0.2,
+        ge=0.0,
+        le=2.0,
+        description="Default sampling temperature for Gemini generation",
+    )
+    GEMINI_MAX_OUTPUT_TOKENS: int = Field(
+        default=8192,
+        ge=1,
+        le=65536,
+        description="Default maximum output tokens per Gemini response",
+    )
+    GEMINI_TIMEOUT_SECONDS: float = Field(
+        default=60.0,
+        gt=0.0,
+        description="Timeout in seconds for a single Gemini API call",
+    )
+    GEMINI_MAX_RETRIES: int = Field(
+        default=3,
+        ge=0,
+        le=10,
+        description="Maximum bounded retries on transient Gemini API errors",
+    )
+    GEMINI_MAX_TOKENS_PER_RUN: int = Field(
+        default=250_000,
+        ge=1000,
+        description="Maximum total Gemini tokens permitted per research run",
+    )
+    GEMINI_MAX_REQUESTS_PER_RUN: int = Field(
+        default=100,
+        ge=1,
+        description="Maximum total Gemini API requests permitted per research run",
+    )
+
+    @field_validator("AI_PROVIDER", mode="before")
+    @classmethod
+    def validate_ai_provider(cls, v: str) -> str:
+        if isinstance(v, str):
+            normalized = v.strip().lower()
+            if normalized != "gemini":
+                raise ValueError("AI_PROVIDER must be 'gemini'; other providers are not permitted.")
+            return normalized
+        return "gemini"
 
     @field_validator("LOG_LEVEL", mode="before")
     @classmethod

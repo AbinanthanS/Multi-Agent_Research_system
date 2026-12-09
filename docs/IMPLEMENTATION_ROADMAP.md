@@ -3,9 +3,9 @@
 | Phase | Title | Key Deliverables | Status |
 |---|---|---|---|
 | **Phase 1** | **Repository Audit & Baseline** | Test suites executed, legacy audit documented, target architecture defined. | Completed |
-| **Phase 2** | **Unified Backend Foundation** | SQLAlchemy 2.x async models, Alembic migrations, PostgreSQL connection management, health check endpoints. | In Progress |
-| **Phase 3** | **Authentication & Security** | Google OAuth 2.0 PKCE + OIDC, secure sessions, CSRF protection, protected routes, user/workspace isolation. | Pending |
-| **Phase 4** | **Centralized Gemini Client** | `google.genai` SDK wrapper, structured generation, usage/cost tracking, rate-limit retries, mock test suite. | Pending |
+| **Phase 2** | **Unified Backend Foundation** | SQLAlchemy 2.x async models, Alembic migrations, PostgreSQL connection management, health check endpoints. | Completed |
+| **Phase 3** | **Authentication & Security** | Google OAuth 2.0 PKCE + OIDC, secure sessions, CSRF protection, protected routes, user/workspace isolation. | Completed |
+| **Phase 4** | **Centralized Gemini Client** | `google.genai` SDK wrapper, structured generation, usage/cost tracking, rate-limit retries, mock test suite. | Completed |
 | **Phase 5** | **Research Data Pipeline** | Academic providers (arXiv, Semantic Scholar, OpenAlex) in Python, PDF extraction, chunking, Gemini embeddings, pgvector + BM25 hybrid RAG. | Pending |
 | **Phase 6** | **Multi-Agent LangGraph Workflow** | 9 specialized agents, conditional iteration routing, state checkpoints, progress streaming. | Pending |
 | **Phase 7** | **Evidence, Claims & Reports** | Atomic claim extraction, 5-state verification, citation audit, Markdown & PDF report generation. | Pending |

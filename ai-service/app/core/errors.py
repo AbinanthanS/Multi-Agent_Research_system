@@ -73,10 +73,62 @@ class ForbiddenError(AppException):
             status_code=status.HTTP_403_FORBIDDEN,
             details=details,
         )
+
+
+class GeminiError(AppException):
+    """Normalized exception for Google Gemini client failures."""
+
+    def __init__(
+        self,
+        message: str,
+        code: str = "GEMINI_ERROR",
+        status_code: int = status.HTTP_502_BAD_GATEWAY,
+        details: Any = None,
+    ):
         super().__init__(
             message=message,
             code=code,
-            status_code=status.HTTP_409_CONFLICT,
+            status_code=status_code,
+            details=details,
+        )
+
+
+class GeminiConfigError(GeminiError):
+    def __init__(self, message: str = "Gemini API is not configured", details: Any = None):
+        super().__init__(
+            message=message,
+            code="GEMINI_CONFIG_ERROR",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            details=details,
+        )
+
+
+class GeminiRateLimitError(GeminiError):
+    def __init__(self, message: str = "Gemini API rate limit or quota exceeded", details: Any = None):
+        super().__init__(
+            message=message,
+            code="GEMINI_RATE_LIMITED",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            details=details,
+        )
+
+
+class GeminiTimeoutError(GeminiError):
+    def __init__(self, message: str = "Gemini API request timed out", details: Any = None):
+        super().__init__(
+            message=message,
+            code="GEMINI_TIMEOUT",
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            details=details,
+        )
+
+
+class GeminiBudgetExceededError(GeminiError):
+    def __init__(self, message: str = "Research run Gemini budget exceeded", details: Any = None):
+        super().__init__(
+            message=message,
+            code="GEMINI_BUDGET_EXCEEDED",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             details=details,
         )
 

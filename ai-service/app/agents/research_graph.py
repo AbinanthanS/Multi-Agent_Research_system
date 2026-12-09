@@ -26,7 +26,8 @@ from typing import Any, TypedDict
 from langgraph.graph import END, StateGraph
 
 import app.core.network  # noqa: F401 - ensure IPv4 precedence on Windows
-from app.core.config import get_settings
+from app.core.errors import GeminiError
+from app.llm.gemini_client import gemini_client
 
 logger = logging.getLogger("ai_service.research_graph")
 
@@ -50,29 +51,33 @@ class ResearchGraphState(TypedDict):
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Gemini LLM helper — uses new google-genai SDK
+# Centralized Gemini LLM helper
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-def _llm_call(prompt: str) -> str | None:
+def _llm_call(
+    prompt: str,
+    *,
+    run_id: str | None = None,
+    agent_name: str | None = None,
+) -> str | None:
+    """Synchronous Gemini text generation via centralized gemini_client.
+    Returns the text response or None on failure / missing config.
     """
-    Synchronous Gemini text generation via the new google-genai SDK.
-    Returns the text response or None on any failure.
-    """
-    settings = get_settings()
-    if not settings.gemini_enabled:
+    if not gemini_client.is_configured:
         return None
     try:
-        from google import genai  # type: ignore
-
-        client = genai.Client(api_key=settings.GEMINI_API_KEY)
-        response = client.models.generate_content(
-            model=settings.GEMINI_MODEL,
-            contents=prompt,
+        res = gemini_client.generate_text_sync(
+            prompt,
+            run_id=run_id,
+            agent_name=agent_name,
         )
-        return response.text
+        return res.text
+    except GeminiError as exc:
+        logger.warning("Gemini generate_text failed: %s", exc)
+        return None
     except Exception as exc:
-        logger.warning("Gemini generate_content failed: %s", exc)
+        logger.warning("Unexpected Gemini failure: %s", exc)
         return None
 
 
@@ -104,25 +109,11 @@ def _cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
     return dot / (norm_a * norm_b)
 
 
-def _embed_query_sync(text: str) -> list[float] | None:
-    settings = get_settings()
-    if not settings.gemini_enabled:
+def _embed_query_sync(text: str, run_id: str | None = None) -> list[float] | None:
+    if not gemini_client.is_configured:
         return None
     try:
-        from google import genai
-        from google.genai import types
-
-        client = genai.Client(api_key=settings.GEMINI_API_KEY)
-        cfg = types.EmbedContentConfig(
-            output_dimensionality=768,
-            task_type="RETRIEVAL_QUERY",
-        )
-        res = client.models.embed_content(
-            model=settings.GEMINI_EMBEDDING_MODEL,
-            contents=text,
-            config=cfg,
-        )
-        return list(res.embeddings[0].values)
+        return gemini_client.embed_query_sync(text, run_id=run_id, agent_name="extractor")
     except Exception as exc:
         logger.warning("Gemini query embedding failed: %s", exc)
         return None
