@@ -519,3 +519,41 @@ class ReportCitation(Base):
     report: Mapped[Report] = relationship("Report", back_populates="citations")
     paper: Mapped[Paper] = relationship("Paper")
     passage: Mapped[PaperPassage | None] = relationship("PaperPassage")
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 6. Evaluation & Benchmarking
+# ──────────────────────────────────────────────────────────────────────────────
+
+class BenchmarkCase(Base):
+    """Ground-truth scientific QA benchmark case for reproducible evaluations."""
+    __tablename__ = "benchmark_cases"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    dataset_version: Mapped[str] = mapped_column(String(50), nullable=False, default="v1.0.0")
+    case_key: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
+    question: Mapped[str] = mapped_column(Text, nullable=False)
+    ground_truth: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class EvaluationRun(Base):
+    """Recorded metrics and configuration from an E1-E5 evaluation experiment."""
+    __tablename__ = "evaluation_runs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    experiment_id: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    dataset_version: Mapped[str] = mapped_column(String(50), nullable=False)
+    model_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    prompt_version: Mapped[str] = mapped_column(String(50), nullable=False)
+    configuration: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

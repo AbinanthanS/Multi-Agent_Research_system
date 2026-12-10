@@ -13,9 +13,60 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.agents.research_graph import checkpointed_research_graph
+from app.core.config import get_settings
+from app.database.session import get_db_session
 from app.llm.gemini_client import gemini_client
+from app.models.entities import AgentExecution, ResearchRun
+from app.repositories.research_repository import ResearchRepository
 
 logger = logging.getLogger("research_os.agents.run_manager")
+
+
+async def _persist_completed_run(run_id: str, final_state: dict[str, Any]) -> None:
+    """Persist completed run results & agent execution telemetry to PostgreSQL if configured."""
+    settings = get_settings()
+    if not settings.effective_database_url or settings.ENVIRONMENT == "test":
+        return
+    try:
+        import uuid as _uuid
+
+        from sqlalchemy import select
+
+        rid = _uuid.UUID(run_id)
+        async for db in get_db_session():
+            run = (
+                await db.execute(select(ResearchRun).where(ResearchRun.id == rid))
+            ).scalar_one_or_none()
+            if run is None:
+                return
+            for ex in final_state.get("agent_executions") or []:
+                db.add(
+                    AgentExecution(
+                        run_id=rid,
+                        agent_name=str(ex.get("agent_name") or "unknown"),
+                        status=str(ex.get("status") or "completed"),
+                        error_message=ex.get("error"),
+                        tokens_in=int(ex.get("tokens_in") or 0),
+                        tokens_out=int(ex.get("tokens_out") or 0),
+                        output_payload={"summary": ex.get("summary")},
+                    )
+                )
+            await ResearchRepository.persist_run_results(
+                db,
+                run,
+                papers=final_state.get("papers") or [],
+                passages=final_state.get("passages") or [],
+                claims=final_state.get("claims") or [],
+                evidence=final_state.get("claim_evidence") or [],
+                gaps=final_state.get("research_gaps") or [],
+                report_title=final_state.get("report_title") or f"Report: {run.question}",
+                markdown_content=final_state.get("markdown_content") or "",
+                structured_content=final_state.get("structured_content"),
+                citations=final_state.get("citations") or [],
+            )
+            break
+    except Exception as exc:
+        logger.warning("Could not persist background run %s to PostgreSQL: %s", run_id, exc)
 
 
 class RunStateManager:
@@ -129,6 +180,8 @@ class RunStateManager:
                 )
                 self._runs[run_id]["status"] = final_status
                 self._runs[run_id]["completed_at"] = datetime.now(UTC).isoformat()
+                if final_status == "completed":
+                    await _persist_completed_run(run_id, latest_state)
             except asyncio.CancelledError:
                 self._runs[run_id]["status"] = "cancelled"
                 self._runs[run_id]["completed_at"] = datetime.now(UTC).isoformat()

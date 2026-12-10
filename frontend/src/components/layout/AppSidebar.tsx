@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   BookOpen,
   FileText,
   LayoutDashboard,
@@ -18,6 +19,7 @@ const NAV = [
   { to: "/literature", label: "Literature Discovery", icon: BookOpen },
   { to: "/claims", label: "Claims & Evidence", icon: ShieldCheck },
   { to: "/reports", label: "Research Reports", icon: FileText },
+  { to: "/evaluations", label: "Evaluations", icon: BarChart3 },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 

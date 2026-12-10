@@ -1,15 +1,24 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_AI_SERVICE_DIR = Path(__file__).resolve().parents[2]
+_ROOT_DIR = _AI_SERVICE_DIR.parent
+
 
 class Settings(BaseSettings):
-    """Central configuration for the SciResearch AI service."""
+    """Central configuration for the ResearchOS FastAPI service."""
 
     model_config = SettingsConfigDict(
-        env_file=(".env", "../backend/.env"),
+        env_file=(
+            str(_AI_SERVICE_DIR / ".env"),
+            str(_ROOT_DIR / ".env"),
+            str(_ROOT_DIR / "backend" / ".env"),
+            ".env",
+        ),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -42,6 +51,10 @@ class Settings(BaseSettings):
     SESSION_MAX_AGE_SECONDS: int = Field(default=60 * 60 * 24 * 7)  # 7 days
     FRONTEND_URL: str = Field(default="http://localhost:5173")
     BACKEND_URL: str = Field(default="http://localhost:8000")
+    CORS_ORIGINS: list[str] = Field(
+        default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
+    )
+    RATE_LIMIT_PER_MINUTE: int = Field(default=180, ge=10)
 
     # Document processing constraints
     MAX_PDF_SIZE_BYTES: int = Field(

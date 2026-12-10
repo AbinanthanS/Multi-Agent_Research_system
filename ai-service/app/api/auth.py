@@ -13,12 +13,23 @@ from __future__ import annotations
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
+from fastapi import (
+    APIRouter,
+    Cookie,
+    Depends,
+    Request,
+    Response,
+    status,
+)
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.errors import AuthenticationError, BadRequestError
+from app.core.errors import (
+    AuthenticationError,
+    BadRequestError,
+    ServiceUnavailableError,
+)
 from app.database.session import get_db_session
 from app.models.entities import User
 from app.services.auth_service import (
@@ -108,6 +119,19 @@ async def google_login(
     redirect_uri: str | None = None,
 ):
     """Initiate PKCE Google OAuth 2.0 login."""
+    settings = get_settings()
+    if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
+        raise ServiceUnavailableError(
+            message="Google OAuth 2.0 is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
+            code="GOOGLE_OAUTH_NOT_CONFIGURED",
+        )
+
+    if redirect_uri and not redirect_uri.startswith(settings.BACKEND_URL):
+        raise BadRequestError(
+            message="Untrusted redirect_uri blocked.",
+            code="UNSAFE_REDIRECT",
+        )
+
     state = generate_secure_token(24)
     nonce = generate_secure_token(24)
     code_verifier = generate_code_verifier()
@@ -143,12 +167,12 @@ async def google_login(
 
 @router.get("/google/callback")
 async def google_callback(
+    db: Annotated[AsyncSession, Depends(get_db_session)],
     code: str | None = None,
     state: str | None = None,
     error: str | None = None,
-    oauth_state: str | None = Cookie(default=None),
-    oauth_verifier: str | None = Cookie(default=None),
-    db: AsyncSession = Depends(get_db_session),
+    oauth_state: Annotated[str | None, Cookie()] = None,
+    oauth_verifier: Annotated[str | None, Cookie()] = None,
 ):
     """Handle OAuth 2.0 authorization code callback from Google."""
     settings = get_settings()

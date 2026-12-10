@@ -1,7 +1,9 @@
 from app.models.entities import (
     AgentExecution,
+    BenchmarkCase,
     Claim,
     ClaimEvidence,
+    EvaluationRun,
     OAuthAccount,
     Paper,
     PaperPassage,
@@ -34,4 +36,6 @@ __all__ = [
     "ResearchGap",
     "Report",
     "ReportCitation",
+    "BenchmarkCase",
+    "EvaluationRun",
 ]

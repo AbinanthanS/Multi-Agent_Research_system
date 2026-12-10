@@ -42,14 +42,13 @@ def get_async_db_url(url: str | None = None) -> str:
     elif raw_url.startswith("postgresql://"):
         raw_url = raw_url.replace("postgresql://", "postgresql+asyncpg://", 1)
     
-    # Strip unsupported sslmode parameter if present for asyncpg
-    # asyncpg handles SSL via query parameters differently or ssl=True
-    if "sslmode=" in raw_url:
+    # Strip query parameters unsupported by asyncpg (e.g. sslmode, channel_binding)
+    if "sslmode=" in raw_url or "channel_binding=" in raw_url:
         import urllib.parse
         parsed = urllib.parse.urlparse(raw_url)
         query_params = urllib.parse.parse_qs(parsed.query)
-        sslmode = query_params.pop("sslmode", None)
-        # asyncpg accepts ssl in connect_args or ssl=require/verify-full
+        query_params.pop("sslmode", None)
+        query_params.pop("channel_binding", None)
         new_query = urllib.parse.urlencode(query_params, doseq=True)
         raw_url = urllib.parse.urlunparse(parsed._replace(query=new_query))
     return raw_url

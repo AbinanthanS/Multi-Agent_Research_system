@@ -12,6 +12,7 @@ import { ResearchWorkspacePage } from "./pages/ResearchWorkspacePage";
 import { LiteraturePage } from "./pages/LiteraturePage";
 import { ClaimsPage } from "./pages/ClaimsPage";
 import { ReportsPage } from "./pages/ReportsPage";
+import { EvaluationPage } from "./pages/EvaluationPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { RunsPage } from "./pages/RunsPage";
 
@@ -43,6 +44,7 @@ export default function App() {
                     <Route path="/literature" element={<LiteraturePage />} />
                     <Route path="/claims" element={<ClaimsPage />} />
                     <Route path="/reports" element={<ReportsPage />} />
+                    <Route path="/evaluations" element={<EvaluationPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Route>

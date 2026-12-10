@@ -10,5 +10,5 @@
 | **Phase 6** | **Multi-Agent LangGraph Workflow** | 9 specialized agents, conditional iteration routing, state checkpoints, progress streaming. | Completed |
 | **Phase 7** | **Evidence, Claims & Reports** | Atomic claim extraction, 5-state verification, citation audit, Markdown & PDF report generation. | Completed |
 | **Phase 8** | **Frontend Integration** | Google login flow, research workspace, real-time agent monitor, literature & evidence explorers, report reader. | Completed |
-| **Phase 9** | **Evaluation & Benchmarking** | Reproducible benchmark suite (E1–E5 experiments), retrieval metrics (Recall@K, MRR), system metrics. | Pending |
-| **Phase 10**| **Hardening & Documentation** | Security audit tests, end-to-end integration tests, Docker Compose setup, comprehensive README. | Pending |
+| **Phase 9** | **Evaluation & Benchmarking** | Reproducible benchmark suite (E1–E5 experiments), retrieval metrics (Recall@K, MRR), system metrics. | Completed |
+| **Phase 10**| **Hardening & Documentation** | Security audit tests, end-to-end integration tests, Docker Compose setup, comprehensive README. | Completed |
