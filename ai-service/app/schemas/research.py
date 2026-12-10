@@ -2,19 +2,34 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class PaperInput(BaseModel):
-    id: str
+    model_config = ConfigDict(extra="ignore")
+
+    id: str | None = None
+    source: str | None = None
+    source_id: str | None = None
+    doi: str | None = None
     title: str
     abstract: str | None = None
     authors: list[str] | None = None
     published_year: int | None = None
     url: str | None = None
     pdf_url: str | None = None
+    relevance_score: float | None = None
+    metadata: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def ensure_id(self) -> PaperInput:
+        if not self.id:
+            seed = self.doi or f"{self.source or 'paper'}:{self.source_id or self.title}"
+            self.id = str(uuid.uuid5(uuid.NAMESPACE_URL, seed))
+        return self
 
 
 class ResearchExecuteRequest(BaseModel):

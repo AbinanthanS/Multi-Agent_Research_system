@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import uuid
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -30,6 +31,7 @@ class DiscoveryFilters(BaseModel):
 
 
 class NormalizedPaper(BaseModel):
+    id: str | None = None
     source: str
     source_id: str
     doi: str | None = None
@@ -144,6 +146,7 @@ def deduplicate_and_rank_papers(
                 seen_titles[title_key] = len(merged)
 
             norm = NormalizedPaper(
+                id=str(raw.get("id") or uuid.uuid5(uuid.NAMESPACE_URL, ident)),
                 source=raw["source"],
                 source_id=str(raw["source_id"]),
                 doi=normalize_doi(raw.get("doi")),

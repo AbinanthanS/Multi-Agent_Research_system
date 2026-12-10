@@ -361,3 +361,33 @@ async def test_checkpointed_graph_and_background_run_lifecycle():
         cancel_resp = await client.post(f"/api/v1/research/runs/{cancel_id}/cancel")
         assert cancel_resp.status_code == 200
         assert cancel_resp.json()["status"] == "cancelled"
+
+        # 4. Regression check: start background run with NormalizedPaper payload lacking explicit 'id'
+        norm_id = "run-bg-norm-paper"
+        norm_resp = await client.post(
+            f"/api/v1/research/runs/{norm_id}/start",
+            json={
+                "run_id": norm_id,
+                "question": "How do discovered papers without id field validate?",
+                "papers": [
+                    {
+                        "source": "arxiv",
+                        "source_id": "2401.00099",
+                        "doi": None,
+                        "title": "Discovered Paper Without Explicit ID",
+                        "abstract": "Abstract text.",
+                        "authors": ["Author A"],
+                        "published_year": 2024,
+                        "url": "https://arxiv.org/abs/2401.00099",
+                        "pdf_url": None,
+                        "relevance_score": 0.85,
+                        "metadata": {"categories": ["cs.AI"]},
+                    }
+                ],
+                "filters": {"maxPapers": 20, "maxIterations": 2},
+                "max_iterations": 2,
+                "enable_iterative_discovery": False,
+            },
+        )
+        assert norm_resp.status_code == 200
+        assert norm_resp.json()["status"] in {"running", "completed"}

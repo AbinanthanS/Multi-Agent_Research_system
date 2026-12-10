@@ -64,7 +64,6 @@ async def _persist_completed_run(run_id: str, final_state: dict[str, Any]) -> No
                 structured_content=final_state.get("structured_content"),
                 citations=final_state.get("citations") or [],
             )
-            break
     except Exception as exc:
         logger.warning("Could not persist background run %s to PostgreSQL: %s", run_id, exc)
 
